@@ -1,0 +1,260 @@
+===========================================
+  PLAKA TANIMA SISTEMI - HIZLI REFERANS
+===========================================
+
+## BAT DOSYALARI (Windows)
+
+### Kurulum
+```
+kurulum.bat   (veya)   setup.bat
+```
+
+### Baslatma  
+```
+baslat.bat    (veya)   start.bat
+```
+
+### Durdurma
+```
+durdur.bat    (veya)   stop.bat
+```
+
+## FARK NEDIR?
+
+### kurulum.bat / baslat.bat / durdur.bat
+- Turkce karakterler kaldirildi (ASCII only)
+- Daha basit mesajlar
+- Windows encoding sorunlarini onler
+
+### setup.bat / start.bat / stop.bat  
+- Detayli mesajlar ve yardim
+- Gelismis hata kontrolleri
+- API docs linki
+- Port bazli durdurma
+
+**ONERI:** Once ilk seti deneyin (kurulum.bat). Sorun olursa ikinci seti kullanin (setup.bat).
+
+## ADIM ADIM KURULUM
+
+1. MODEL DOSYASI EKLE
+   ```
+   YOLOv10 modelinizi su konuma kopyalayin:
+   backend\modeller\best.pt
+   ```
+
+2. KURULUM
+   ```
+   kurulum.bat
+   ```
+   
+   Yapilan islemler:
+   - Python sanal ortam olusturma (venv)
+   - Backend paketlerini kurma (YOLOv10, PaddleOCR, FastAPI)
+   - Frontend paketlerini kurma (React, Tailwind)
+
+3. MONGODB BASLAT
+   ```
+   Docker ile:
+   docker run -d -p 27017:27017 mongo:latest
+   
+   Windows Service:
+   net start MongoDB
+   ```
+
+4. SISTEMI BASLAT
+   ```
+   baslat.bat
+   ```
+   
+   Acilan servisler:
+   - Backend API: http://localhost:8001
+   - Frontend UI: http://localhost:3000
+
+5. TARAYICIDA AC
+   ```
+   http://localhost:3000
+   ```
+   
+   Kullanim:
+   - "Kamerayi Baslat" butonuna tikla
+   - Kameraya plaka goster
+   - Plaka otomatik okunur ve zoom animasyonu ile gorunur
+
+6. DURDUR
+   ```
+   durdur.bat
+   ```
+
+## SORUN GIDERME
+
+### BAT dosyasi calismiyor
+```
+Cozum 1: Yonetici olarak calistir
+Cozum 2: PowerShell kullan: .\kurulum.bat
+Cozum 3: Manuel kurulum (asagida)
+```
+
+### Python bulunamadi
+```
+Python 3.11 yukleyin:
+https://www.python.org/downloads/
+
+Kurulumda "Add to PATH" isaretleyin
+```
+
+### Yarn bulunamadi
+```
+npm install -g yarn
+```
+
+### MongoDB baglanti hatasi
+```
+docker run -d -p 27017:27017 mongo:latest
+```
+
+### Port zaten kullaniliyor
+```
+netstat -ano | findstr :8001
+netstat -ano | findstr :3000
+
+taskkill /F /PID <PID>
+```
+
+## MANUEL KURULUM (BAT Calismiyorsa)
+
+### 1. Sanal Ortam
+```batch
+python -m venv venv
+venv\Scripts\activate
+```
+
+### 2. Backend
+```batch
+cd backend
+pip install -r requirements.txt
+cd ..
+```
+
+### 3. Frontend
+```batch
+cd frontend
+yarn install
+cd ..
+```
+
+### 4. Baslatma (2 terminal)
+
+Terminal 1 - Backend:
+```batch
+cd backend
+venv\Scripts\activate
+uvicorn server:app --host 0.0.0.0 --port 8001 --reload
+```
+
+Terminal 2 - Frontend:
+```batch
+cd frontend
+yarn start
+```
+
+## PROJE YAPISI
+
+```
+plaka-tanima-sistemi/
+├── backend/
+│   ├── detection/          (YOLOv10 + PaddleOCR)
+│   ├── services/           (Kamera + Plaka servisi)
+│   ├── modeller/           (Model dosyasi: best.pt)
+│   └── server.py           (FastAPI)
+│
+├── frontend/
+│   └── src/
+│       ├── App.js          (React uygulamasi)
+│       └── index.css       (Stil + animasyonlar)
+│
+├── venv/                   (Python sanal ortam)
+│
+├── kurulum.bat / setup.bat     (Kurulum)
+├── baslat.bat / start.bat      (Baslatma)
+└── durdur.bat / stop.bat       (Durdurma)
+```
+
+## API ENDPOINTS
+
+### REST API
+- GET /api/ - Sistem durumu
+- POST /api/camera/start - Kamera baslat
+- POST /api/camera/stop - Kamera durdur
+- GET /api/plates - Plaka gecmisi
+- DELETE /api/plates/{id} - Plaka sil
+
+### WebSocket
+- WS /api/ws/camera - Canli kamera akisi
+
+### API Dokumantasyonu
+```
+http://localhost:8001/docs
+```
+
+## TEKNOLOJILER
+
+Backend:
+- Python 3.11
+- FastAPI
+- YOLOv10 (Ultralytics)
+- PaddleOCR
+- MongoDB (Motor)
+- WebSocket
+
+Frontend:
+- React 19
+- Tailwind CSS
+- Axios
+- WebSocket API
+
+## ONEMLI NOTLAR
+
+1. Model Dosyasi:
+   - Gerekli: backend\modeller\best.pt
+   - Format: YOLOv10 (.pt)
+   - Model olmadan sistem baslar ama kamera calismaz
+
+2. Python Surumu:
+   - Onerilen: Python 3.11
+   - Minimum: Python 3.9
+   - Maksimum test edilen: Python 3.11
+
+3. Sanal Ortam:
+   - Her zaman sanal ortam kullanin
+   - BAT dosyalari otomatik olarak etkinlestirir
+
+4. Portlar:
+   - Backend: 8001
+   - Frontend: 3000
+   - MongoDB: 27017
+
+5. Tamamen Local:
+   - Internet gerekmez (kurulum sonrasi)
+   - Dis JS kutuphanesi yok
+   - Tum kaynaklar local
+
+## DAHA FAZLA BILGI
+
+Detayli dokumantasyon:
+- README.md
+- KURULUM_NOTLARI.txt
+- TEKNIK_DOKUMANTASYON.md
+- HIZLI_BASLANGIC.md
+- BAT_KULLANIM_KILAVUZU.txt
+
+## DESTEK
+
+Sorun yasiyorsaniz:
+1. BAT_KULLANIM_KILAVUZU.txt dosyasini okuyun
+2. Manuel kurulum deneyin
+3. KURULUM_NOTLARI.txt'ye bakin
+4. GitHub Issues kullanin
+
+===========================================
+Basarilar! 🚀
+===========================================
