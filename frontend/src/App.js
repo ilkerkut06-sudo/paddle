@@ -64,6 +64,7 @@ function App() {
     return () => {
       disconnectWebSocket();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cameraActive]);
 
   // Plaka geçmişini yükle

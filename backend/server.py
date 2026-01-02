@@ -73,25 +73,32 @@ async def start_camera(config: CameraConfig):
         if not model_path.exists():
             return {
                 "success": False,
-                "message": f"Model dosyası bulunamadı: {model_path}. Lütfen YOLOv10 modelinizi 'modeller/best.pt' olarak kaydedin."
+                "message": "Model dosyasi bulunamadi! backend/modeller/best.pt konumuna YOLOv10 modelinizi ekleyin."
             }
         
         # Kamera servisini başlat
         if camera_service is None:
             camera_service = CameraService(camera_source=config.source)
         
-        if not camera_service.start():
-            return {"success": False, "message": "Kamera başlatılamadı"}
+        started = camera_service.start()
+        if not started:
+            return {
+                "success": False, 
+                "message": "Kamera acilamadi! Baska bir program kullaniyorsa kapatip tekrar deneyin."
+            }
         
         # Plaka tanıma servisini başlat
         if plate_service is None:
             plate_service = PlateRecognitionService(str(model_path))
         
-        return {"success": True, "message": "Kamera başlatıldı"}
+        return {"success": True, "message": "Kamera baslatildi"}
         
+    except FileNotFoundError as e:
+        logging.error(f"Model dosyası bulunamadı: {e}")
+        return {"success": False, "message": "Model dosyasi bulunamadi!"}
     except Exception as e:
         logging.error(f"Kamera başlatma hatası: {e}")
-        return {"success": False, "message": str(e)}
+        return {"success": False, "message": f"Hata: {str(e)}"}
 
 @api_router.post("/camera/stop")
 async def stop_camera():
