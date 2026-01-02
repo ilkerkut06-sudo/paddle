@@ -20,6 +20,19 @@ if not exist "venv" (
     exit /b 1
 )
 
+REM .env dosyasi kontrolu ve olusturma
+if not exist "backend\.env" (
+    echo [UYARI] .env dosyasi bulunamadi!
+    echo .env dosyasi olusturuluyor...
+    (
+        echo MONGO_URL=mongodb://localhost:27017
+        echo DB_NAME=plaka_db
+        echo CORS_ORIGINS=*
+    ) > backend\.env
+    echo OK: .env dosyasi olusturuldu.
+    echo.
+)
+
 REM Model kontrolu
 if not exist "backend\modeller\best.pt" (
     echo [UYARI] Model dosyasi bulunamadi!
