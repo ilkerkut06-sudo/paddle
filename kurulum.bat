@@ -1,65 +1,64 @@
 @echo off
-chcp 65001 >nul
 echo ============================================
-echo   PLAKA TANIMA SİSTEMİ - KURULUM
+echo   PLAKA TANIMA SISTEMI - KURULUM
 echo ============================================
 echo.
 
-REM Python kontrolü
+REM Python kontrolu
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo [HATA] Python 3.11 kurulu değil!
-    echo Lütfen Python 3.11'i https://www.python.org/downloads/ adresinden indirin.
+    echo [HATA] Python 3.11 kurulu degil!
+    echo Lutfen Python 3.11'i https://www.python.org/downloads/ adresinden indirin.
     pause
     exit /b 1
 )
 
-echo [1/5] Python sürümü kontrol ediliyor...
+echo [1/5] Python surumu kontrol ediliyor...
 python --version
 
-REM Sanal ortam oluştur
+REM Sanal ortam olustur
 echo.
-echo [2/5] Sanal ortam oluşturuluyor...
+echo [2/5] Sanal ortam olusturuluyor...
 if not exist "venv" (
     python -m venv venv
-    echo Sanal ortam oluşturuldu.
+    echo Sanal ortam olusturuldu.
 ) else (
     echo Sanal ortam zaten mevcut.
 )
 
-REM Sanal ortamı etkinleştir
+REM Sanal ortami etkinlestir
 echo.
-echo [3/5] Sanal ortam etkinleştiriliyor...
+echo [3/5] Sanal ortam etkinlestiriliyor...
 call venv\Scripts\activate.bat
 
 REM Gerekli paketleri kur
 echo.
-echo [4/5] Backend bağımlılıkları kuruluyor...
-echo Bu işlem birkaç dakika sürebilir...
+echo [4/5] Backend bagimliliklar kuruluyor...
+echo Bu islem birkac dakika surebilir...
 cd backend
 pip install --upgrade pip
 pip install -r requirements.txt
 
 if errorlevel 1 (
-    echo [HATA] Backend bağımlılıkları kurulamadı!
+    echo [HATA] Backend bagimliliklar kurulamadi!
     pause
     exit /b 1
 )
 
 echo.
-echo [5/5] Frontend bağımlılıkları kontrol ediliyor...
+echo [5/5] Frontend bagimliliklar kontrol ediliyor...
 cd ..\frontend
 if not exist "node_modules" (
-    echo Node modülleri kuruluyor... (Bu ilk seferde uzun sürebilir)
+    echo Node modulleri kuruluyor... (Bu ilk seferde uzun surebilir)
     call yarn install
     if errorlevel 1 (
-        echo [HATA] Frontend bağımlılıkları kurulamadı!
-        echo Lütfen Node.js ve Yarn'ın kurulu olduğundan emin olun.
+        echo [HATA] Frontend bagimliliklar kurulamadi!
+        echo Lutfen Node.js ve Yarn'in kurulu oldugundan emin olun.
         pause
         exit /b 1
     )
 ) else (
-    echo Frontend bağımlılıkları zaten mevcut.
+    echo Frontend bagimliliklar zaten mevcut.
 )
 
 cd ..
@@ -69,11 +68,11 @@ echo ============================================
 echo   KURULUM TAMAMLANDI!
 echo ============================================
 echo.
-echo ÖNEMLİ NOTLAR:
-echo 1. YOLOv10 model dosyanızı 'backend\modeller\best.pt' klasörüne kopyalayın
-echo 2. MongoDB'nin çalıştığından emin olun (varsayılan: localhost:27017)
-echo 3. Sistemi başlatmak için 'baslat.bat' dosyasını çalıştırın
+echo ONEMLI NOTLAR:
+echo 1. YOLOv10 model dosyanizi 'backend\modeller\best.pt' klasorune kopyalayin
+echo 2. MongoDB'nin calistigindan emin olun (varsayilan: localhost:27017)
+echo 3. Sistemi baslatmak icin 'baslat.bat' dosyasini calistirin
 echo.
-echo Model dosyası yolu: %CD%\backend\modeller\best.pt
+echo Model dosyasi yolu: %CD%\backend\modeller\best.pt
 echo.
 pause
