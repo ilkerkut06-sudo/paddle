@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import json
 import asyncio
 import cv2
+import base64
 from services.camera_service import CameraService
 from services.plate_service import PlateRecognitionService
 
@@ -68,13 +69,7 @@ async def start_camera(config: CameraConfig):
     global camera_service, plate_service
     
     try:
-        # Model yolu kontrolü
         model_path = ROOT_DIR / "modeller" / "best.pt"
-        if not model_path.exists():
-            return {
-                "success": False,
-                "message": "Model dosyasi bulunamadi! backend/modeller/best.pt konumuna YOLOv10 modelinizi ekleyin."
-            }
         
         # Kamera servisini başlat
         if camera_service is None:
@@ -84,18 +79,18 @@ async def start_camera(config: CameraConfig):
         if not started:
             return {
                 "success": False, 
-                "message": "Kamera acilamadi! Baska bir program kullaniyorsa kapatip tekrar deneyin."
+                "message": "Kamera acilamadi! Baska program kullaniyorsa kapatip tekrar deneyin."
             }
         
-        # Plaka tanıma servisini başlat
-        if plate_service is None:
-            plate_service = PlateRecognitionService(str(model_path))
+        # Model varsa plaka tanıma servisini başlat
+        if model_path.exists():
+            if plate_service is None:
+                plate_service = PlateRecognitionService(str(model_path))
+            return {"success": True, "message": "Kamera ve model baslatildi"}
+        else:
+            # Model yoksa sadece kamera çalışır (test modu)
+            return {"success": True, "message": "Kamera baslatildi (TEST MODU - Model yok, plaka tanima kapali)"}
         
-        return {"success": True, "message": "Kamera baslatildi"}
-        
-    except FileNotFoundError as e:
-        logging.error(f"Model dosyası bulunamadı: {e}")
-        return {"success": False, "message": "Model dosyasi bulunamadi!"}
     except Exception as e:
         logging.error(f"Kamera başlatma hatası: {e}")
         return {"success": False, "message": f"Hata: {str(e)}"}
@@ -146,7 +141,7 @@ async def websocket_camera(websocket: WebSocket):
     
     try:
         while True:
-            if camera_service is None or plate_service is None:
+            if camera_service is None:
                 await websocket.send_json({
                     "type": "error",
                     "message": "Kamera servisi başlatılmamış"
@@ -161,33 +156,44 @@ async def websocket_camera(websocket: WebSocket):
                 await asyncio.sleep(0.1)
                 continue
             
-            # Plaka tespiti ve OCR
-            result = plate_service.process_frame(frame)
+            # Frame'i base64'e çevir (plaka tespiti olmadan)
+            _, buffer = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            jpg_as_text = base64.b64encode(buffer).decode('utf-8')
+            frame_data = f"data:image/jpeg;base64,{jpg_as_text}"
             
-            # Yeni plakalar varsa kaydet
-            for plate_data in result.get('plates_read', []):
-                plate_record = PlateRecord(
-                    plate_number=plate_data['plate_number'],
-                    confidence=plate_data['confidence'],
-                    image_data=result.get('frame_with_boxes', '')
-                )
+            # Plaka tespiti (sadece model varsa)
+            detections = []
+            plates_read = []
+            
+            if plate_service is not None:
+                result = plate_service.process_frame(frame)
+                detections = result.get('detections', [])
+                plates_read = result.get('plates_read', [])
+                frame_data = result.get('frame_with_boxes', frame_data)
                 
-                # MongoDB'ye kaydet
-                doc = plate_record.model_dump()
-                doc['timestamp'] = doc['timestamp'].isoformat()
-                await db.plates.insert_one(doc)
+                # Yeni plakalar varsa kaydet
+                for plate_data in plates_read:
+                    plate_record = PlateRecord(
+                        plate_number=plate_data['plate_number'],
+                        confidence=plate_data['confidence'],
+                        image_data=frame_data
+                    )
+                    
+                    doc = plate_record.model_dump()
+                    doc['timestamp'] = doc['timestamp'].isoformat()
+                    await db.plates.insert_one(doc)
             
             # WebSocket'e gönder
             await websocket.send_json({
                 "type": "frame",
                 "data": {
-                    "image": result.get('frame_with_boxes', ''),
-                    "detections": result.get('detections', []),
-                    "plates_read": result.get('plates_read', [])
+                    "image": frame_data,
+                    "detections": detections,
+                    "plates_read": plates_read
                 }
             })
             
-            await asyncio.sleep(0.05)  # ~20 FPS
+            await asyncio.sleep(0.05)
             
     except WebSocketDisconnect:
         logging.info("WebSocket bağlantısı kesildi")
