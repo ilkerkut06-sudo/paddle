@@ -1,7 +1,6 @@
 @echo off
-chcp 65001 >nul
 echo ============================================
-echo   PLAKA TANIMA SİSTEMİ - DURDURULUYOR
+echo   PLAKA TANIMA SISTEMI - DURDURULUYOR
 echo ============================================
 echo.
 
@@ -11,7 +10,7 @@ taskkill /FI "WINDOWTITLE eq Backend*" /F >nul 2>&1
 echo Frontend servisleri durduruluyor...
 taskkill /FI "WINDOWTITLE eq Frontend*" /F >nul 2>&1
 
-REM Node ve Python işlemlerini durdur
+REM Node ve Python islemlerini durdur
 taskkill /IM node.exe /F >nul 2>&1
 taskkill /IM python.exe /F >nul 2>&1
 
