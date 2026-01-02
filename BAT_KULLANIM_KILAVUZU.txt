@@ -1,0 +1,209 @@
+# BAT DOSYALARI KULLANIM KILAVUZU
+
+## Dosya Listesi
+
+Proje 2 set BAT dosyasi iceriyor:
+
+### Set 1: Orijinal (Turkce karakterler temizlenmis)
+- `kurulum.bat` - Kurulum scripti
+- `baslat.bat` - Baslatma scripti  
+- `durdur.bat` - Durdurma scripti
+
+### Set 2: Alternatif (Detayli mesajlar)
+- `setup.bat` - Kurulum scripti (gelismis)
+- `start.bat` - Baslatma scripti (detayli)
+- `stop.bat` - Durdurma scripti (port bazli)
+
+## Kullanim
+
+### SECENEK 1: Orijinal BAT Dosyalari
+
+```batch
+REM 1. Kurulum
+kurulum.bat
+
+REM 2. Baslatma
+baslat.bat
+
+REM 3. Durdurma
+durdur.bat
+```
+
+### SECENEK 2: Alternatif BAT Dosyalari
+
+```batch
+REM 1. Kurulum (daha detayli mesajlar)
+setup.bat
+
+REM 2. Baslatma (API docs linki de var)
+start.bat
+
+REM 3. Durdurma (port bazli durdurma)
+stop.bat
+```
+
+## Sorun Giderme
+
+### Problem: BAT dosyasi calismiyor
+
+**Cozum 1: Yonetici olarak calistir**
+- BAT dosyasina sag tiklayin
+- "Yonetici olarak calistir" secin
+
+**Cozum 2: PowerShell kullanin**
+```powershell
+# PowerShell acin ve proje klasorune gidin
+cd C:\path\to\project
+
+# Kurulum
+.\kurulum.bat
+
+# Baslatma
+.\baslat.bat
+```
+
+**Cozum 3: Manuel kurulum**
+```batch
+REM 1. Sanal ortam olustur
+python -m venv venv
+
+REM 2. Etkinlestir
+venv\Scripts\activate
+
+REM 3. Backend paketleri
+cd backend
+pip install -r requirements.txt
+cd ..
+
+REM 4. Frontend paketleri
+cd frontend
+yarn install
+cd ..
+```
+
+### Problem: "Python bulunamadi" hatasi
+
+**Cozum:**
+1. Python 3.11 yukleyin: https://www.python.org/downloads/
+2. Kurulum sirasinda "Add Python to PATH" isaretleyin
+3. CMD'yi yeniden acin
+4. `python --version` komutu ile kontrol edin
+
+### Problem: "Yarn bulunamadi" hatasi
+
+**Cozum:**
+```batch
+REM Node.js yuklu ise Yarn'i yukleyin
+npm install -g yarn
+
+REM Kontrol edin
+yarn --version
+```
+
+### Problem: MongoDB baglanti hatasi
+
+**Cozum 1: Docker ile**
+```batch
+docker run -d -p 27017:27017 --name mongodb mongo:latest
+```
+
+**Cozum 2: Windows Service**
+```batch
+net start MongoDB
+```
+
+**Cozum 3: MongoDB Desktop yukleyin**
+https://www.mongodb.com/try/download/community
+
+### Problem: Port zaten kullaniliyor
+
+**Cozum:**
+```batch
+REM Portlari kontrol edin
+netstat -ano | findstr :8001
+netstat -ano | findstr :3000
+
+REM Process ID'yi not alin ve durdurun
+taskkill /F /PID <PID>
+
+REM Veya durdur.bat / stop.bat calistirin
+```
+
+## Manuel Baslatma
+
+Eger BAT dosyalari calismiyorsa manuel baslatabilirsiniz:
+
+### Terminal 1: Backend
+```batch
+cd backend
+venv\Scripts\activate
+uvicorn server:app --host 0.0.0.0 --port 8001 --reload
+```
+
+### Terminal 2: Frontend
+```batch
+cd frontend
+yarn start
+```
+
+## Onemli Notlar
+
+1. **Encoding Sorunlari:**
+   - Windows BAT dosyalari ANSI encoding kullanir
+   - Turkce karakterler sorun cikarabilir
+   - Bu yuzden tum mesajlar ASCII karakterlerle yazildi
+
+2. **Sanal Ortam:**
+   - Her zaman sanal ortam kullanin (venv)
+   - Sistem Python'unu kirletmeyin
+   - BAT dosyalari otomatik olarak sanal ortami etkinlestirir
+
+3. **Port Cakismalari:**
+   - Backend: 8001
+   - Frontend: 3000
+   - MongoDB: 27017
+   - Bu portlarin bos oldugundan emin olun
+
+4. **Model Dosyasi:**
+   - YOLOv10 model: `backend\modeller\best.pt`
+   - Model olmadan sistem baslar ama kamera calismaz
+   - Model dosyasini kendiniz ekleyin
+
+## Test
+
+Sistem basarili bir sekilde baslatildiginda:
+
+1. **Backend Test:**
+   ```
+   http://localhost:8001
+   http://localhost:8001/docs (API documentation)
+   ```
+
+2. **Frontend Test:**
+   ```
+   http://localhost:3000
+   ```
+
+3. **API Test:**
+   ```batch
+   curl http://localhost:8001/api/
+   ```
+   Cikti: `{"message":"Plaka Tanıma Sistemi API"}`
+
+## Hizli Baslangic
+
+**En hizli yol:**
+```batch
+1. setup.bat calistir (veya kurulum.bat)
+2. Model dosyasini backend\modeller\best.pt olarak ekle
+3. start.bat calistir (veya baslat.bat)
+4. Tarayicida http://localhost:3000 ac
+```
+
+## Ek Bilgi
+
+Daha fazla bilgi icin:
+- `README.md` - Genel bilgi
+- `KURULUM_NOTLARI.txt` - Detayli kurulum
+- `HIZLI_BASLANGIC.md` - Hizli baslangic rehberi
+- `TEKNIK_DOKUMANTASYON.md` - Teknik detaylar
