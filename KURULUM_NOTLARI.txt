@@ -1,0 +1,260 @@
+"""
+Kurulum Talimatları ve Notlar
+"""
+
+# ============================================
+# PLAKA TANIMA SİSTEMİ - KURULUM DOKÜMANI
+# ============================================
+
+## 1. SİSTEM GEREKSİNİMLERİ
+
+### Yazılım:
+- Python 3.11 (https://www.python.org/downloads/)
+- Node.js 18+ ve Yarn (https://nodejs.org/)
+- MongoDB (https://www.mongodb.com/try/download/community)
+
+### Donanım:
+- Minimum 8GB RAM
+- Webcam veya USB kamera
+- (Opsiyonel) NVIDIA GPU ile CUDA desteği
+
+## 2. PYTHON PAKETLERİ (requirements.txt)
+
+### Ana Bağımlılıklar:
+- ultralytics>=8.0.0       # YOLOv10 desteği
+- opencv-python>=4.8.0      # Görüntü işleme
+- paddleocr>=2.7.0          # OCR motoru
+- paddlepaddle>=2.5.0       # PaddleOCR backend
+- fastapi==0.110.1          # Web framework
+- uvicorn==0.25.0           # ASGI server
+- motor==3.3.1              # Async MongoDB
+- websockets>=12.0          # WebSocket desteği
+- numpy>=1.26.0             # Sayısal işlemler
+
+### Opsiyonel (GPU Desteği):
+- paddlepaddle-gpu          # GPU hızlandırma
+
+## 3. MODÜL YAPISI
+
+### detection/ (Tespit Katmanı)
+- yolo_detector.py: YOLOv10 ile plaka tespiti
+- ocr_reader.py: PaddleOCR ile plaka okuma
+
+### services/ (Servis Katmanı)
+- camera_service.py: Kamera akışı yönetimi (threading)
+- plate_service.py: İş mantığı ve koordinasyon
+
+### API (FastAPI)
+- WebSocket endpoint: Gerçek zamanlı stream
+- REST endpoints: CRUD işlemleri
+
+## 4. KURULUM ADIMLARI
+
+### Windows (BAT Dosyası ile):
+
+1. Kurulum:
+   ```
+   kurulum.bat
+   ```
+   - Sanal ortam oluşturur (venv)
+   - Tüm Python paketlerini kurar
+   - Frontend bağımlılıklarını kurar
+
+2. Model Ekleme:
+   ```
+   YOLOv10 modelinizi buraya kopyalayın:
+   backend\modeller\best.pt
+   ```
+
+3. MongoDB Başlatma:
+   ```
+   # Docker ile
+   docker run -d -p 27017:27017 mongo:latest
+   
+   # Veya Windows Service
+   net start MongoDB
+   ```
+
+4. Sistem Başlatma:
+   ```
+   baslat.bat
+   ```
+   - Backend: http://localhost:8001
+   - Frontend: http://localhost:3000
+
+5. Durdurma:
+   ```
+   durdur.bat
+   ```
+
+### Manuel Kurulum (Linux/Mac):
+
+```bash
+# 1. Sanal ortam
+python3.11 -m venv venv
+source venv/bin/activate  # Linux/Mac
+# veya
+venv\Scripts\activate     # Windows
+
+# 2. Backend bağımlılıkları
+cd backend
+pip install -r requirements.txt
+
+# 3. Frontend bağımlılıkları
+cd ../frontend
+yarn install
+
+# 4. MongoDB
+docker run -d -p 27017:27017 mongo:latest
+
+# 5. Çalıştırma
+# Terminal 1 (Backend)
+cd backend
+uvicorn server:app --host 0.0.0.0 --port 8001 --reload
+
+# Terminal 2 (Frontend)
+cd frontend
+yarn start
+```
+
+## 5. PYTHON VERSİYON UYUMLULUĞI
+
+### Önerilen: Python 3.11
+- En iyi performans ve stabilite
+- Tüm paketler test edildi
+
+### Desteklenen Sürümler:
+- Python 3.9: Uyumlu (bazı uyarılar olabilir)
+- Python 3.10: Uyumlu ve önerilen
+- Python 3.11: Önerilen (en iyisi)
+- Python 3.12: Bazı paketler henüz tam desteklemiyor
+
+### Uyumsuz Sürümler:
+- Python 3.8 ve altı: PaddleOCR desteği yok
+- Python 3.13+: Henüz test edilmedi
+
+## 6. ÖZEL NOTLAR
+
+### PaddleOCR Kurulumu:
+Windows'ta Visual C++ Redistributable gerekebilir:
+https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
+
+### GPU Desteği:
+NVIDIA GPU kullanıyorsanız:
+```bash
+pip uninstall paddlepaddle
+pip install paddlepaddle-gpu
+```
+
+### Model Formatı:
+- YOLOv10 modeli .pt formatında olmalı
+- YOLOv8 modelleri de çalışır (Ultralytics uyumlu)
+
+### Kamera Kaynakları:
+- 0: Varsayılan webcam
+- 1, 2, ...: Ek kameralar
+- "rtsp://...": RTSP stream (gelecek sürüm)
+
+## 7. SORUN GİDERME
+
+### ImportError: DLL load failed (Windows):
+```
+Visual C++ Redistributable kurun
+Python ve pip'i güncelleyin
+```
+
+### Kamera açılamıyor:
+```
+- Başka bir uygulama kullanıyor olabilir
+- Kamera izinlerini kontrol edin
+- Windows Gizlilik ayarlarını kontrol edin
+```
+
+### MongoDB bağlantı hatası:
+```
+- MongoDB'nin çalıştığından emin olun
+- Port 27017 açık mı kontrol edin
+- .env dosyasındaki MONGO_URL'i kontrol edin
+```
+
+### Model bulunamadı:
+```
+Model dosyasının yolu: backend/modeller/best.pt
+Dosya adının tam olarak "best.pt" olduğundan emin olun
+```
+
+## 8. PERFORMANS OPTİMİZASYONU
+
+### CPU Optimizasyonu:
+- YOLOv10 conf_threshold ayarı (varsayılan: 0.5)
+- Frame işleme hızı ayarı (varsayılan: 20 FPS)
+
+### GPU Kullanımı:
+```python
+# detection/yolo_detector.py içinde
+self.model = YOLO(str(self.model_path))
+# GPU otomatik algılanır, yoksa CPU kullanılır
+```
+
+### Bellek Yönetimi:
+- Cooldown süresi (varsayılan: 3 saniye)
+- Plaka geçmişi limiti (varsayılan: 50 kayıt)
+
+## 9. GÜVENLİK NOTLARI
+
+- Sistem local network'te çalışacak şekilde tasarlandı
+- Production ortamında CORS_ORIGINS'i düzenleyin
+- MongoDB authentication ekleyin
+- HTTPS kullanın (production için)
+
+## 10. GELİŞTİRME NOTLARI
+
+### Test:
+```bash
+# Backend testleri
+cd backend
+pytest
+
+# Frontend testleri
+cd frontend
+yarn test
+```
+
+### Linting:
+```bash
+# Python
+black backend/
+isort backend/
+flake8 backend/
+
+# JavaScript
+cd frontend
+yarn lint
+```
+
+### Deployment:
+- Docker container'ları hazırlanacak
+- Production için Nginx reverse proxy önerilir
+- SSL sertifikaları ekleyin
+
+## 11. DESTEK VE DÖKÜMANTASYON
+
+- API Dokümantasyonu: http://localhost:8001/docs
+- Proje GitHub: [repo-url]
+- Issues: GitHub Issues kullanın
+
+## 12. VERSİYON GEÇMİŞİ
+
+v1.0.0 (İlk Sürüm):
+- YOLOv10 entegrasyonu
+- PaddleOCR Türk plaka desteği
+- Webcam desteği
+- WebSocket canlı stream
+- MongoDB kayıt sistemi
+- Plaka animasyonları
+- Modüler mimari
+
+Gelecek Sürümler:
+- v1.1.0: RTSP kamera desteği
+- v1.2.0: Çoklu kamera
+- v1.3.0: İstatistik ve raporlama
