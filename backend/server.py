@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, WebSocket, WebSocketDisconnect
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,14 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import json
+import asyncio
+import cv2
+from services.camera_service import CameraService
+from services.plate_service import PlateRecognitionService
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,46 +30,168 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Global servisler
+camera_service: Optional[CameraService] = None
+plate_service: Optional[PlateRecognitionService] = None
 
 # Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+class PlateRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
+    plate_number: str
+    confidence: float
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    image_data: Optional[str] = None
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class PlateRecordResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str
+    plate_number: str
+    confidence: float
+    timestamp: str
+    image_data: Optional[str] = None
 
-# Add your routes to the router instead of directly to app
+class CameraConfig(BaseModel):
+    source: int = 0  # 0 = webcam, veya RTSP URL
+
+# Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Plaka Tanıma Sistemi API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+@api_router.post("/camera/start")
+async def start_camera(config: CameraConfig):
+    """Kamerayı başlatır"""
+    global camera_service, plate_service
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    try:
+        # Model yolu kontrolü
+        model_path = ROOT_DIR / "modeller" / "best.pt"
+        if not model_path.exists():
+            return {
+                "success": False,
+                "message": f"Model dosyası bulunamadı: {model_path}. Lütfen YOLOv10 modelinizi 'modeller/best.pt' olarak kaydedin."
+            }
+        
+        # Kamera servisini başlat
+        if camera_service is None:
+            camera_service = CameraService(camera_source=config.source)
+        
+        if not camera_service.start():
+            return {"success": False, "message": "Kamera başlatılamadı"}
+        
+        # Plaka tanıma servisini başlat
+        if plate_service is None:
+            plate_service = PlateRecognitionService(str(model_path))
+        
+        return {"success": True, "message": "Kamera başlatıldı"}
+        
+    except Exception as e:
+        logging.error(f"Kamera başlatma hatası: {e}")
+        return {"success": False, "message": str(e)}
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.post("/camera/stop")
+async def stop_camera():
+    """Kamerayı durdurur"""
+    global camera_service
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    if camera_service:
+        camera_service.stop()
+        camera_service = None
     
-    return status_checks
+    return {"success": True, "message": "Kamera durduruldu"}
+
+@api_router.get("/plates", response_model=List[PlateRecordResponse])
+async def get_plates(limit: int = 50):
+    """Kaydedilen plakaları getirir"""
+    try:
+        plates = await db.plates.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
+        
+        # Datetime'ı string'e çevir
+        for plate in plates:
+            if isinstance(plate.get('timestamp'), datetime):
+                plate['timestamp'] = plate['timestamp'].isoformat()
+        
+        return plates
+    except Exception as e:
+        logging.error(f"Plaka listeleme hatası: {e}")
+        return []
+
+@api_router.delete("/plates/{plate_id}")
+async def delete_plate(plate_id: str):
+    """Belirli bir plaka kaydını siler"""
+    try:
+        result = await db.plates.delete_one({"id": plate_id})
+        if result.deleted_count > 0:
+            return {"success": True, "message": "Plaka kaydı silindi"}
+        return {"success": False, "message": "Plaka kaydı bulunamadı"}
+    except Exception as e:
+        logging.error(f"Plaka silme hatası: {e}")
+        return {"success": False, "message": str(e)}
+
+@api_router.websocket("/ws/camera")
+async def websocket_camera(websocket: WebSocket):
+    """WebSocket ile canlı kamera akışı ve plaka tespiti"""
+    await websocket.accept()
+    
+    try:
+        while True:
+            if camera_service is None or plate_service is None:
+                await websocket.send_json({
+                    "type": "error",
+                    "message": "Kamera servisi başlatılmamış"
+                })
+                await asyncio.sleep(1)
+                continue
+            
+            # Frame al
+            frame = camera_service.get_frame()
+            
+            if frame is None:
+                await asyncio.sleep(0.1)
+                continue
+            
+            # Plaka tespiti ve OCR
+            result = plate_service.process_frame(frame)
+            
+            # Yeni plakalar varsa kaydet
+            for plate_data in result.get('plates_read', []):
+                plate_record = PlateRecord(
+                    plate_number=plate_data['plate_number'],
+                    confidence=plate_data['confidence'],
+                    image_data=result.get('frame_with_boxes', '')
+                )
+                
+                # MongoDB'ye kaydet
+                doc = plate_record.model_dump()
+                doc['timestamp'] = doc['timestamp'].isoformat()
+                await db.plates.insert_one(doc)
+            
+            # WebSocket'e gönder
+            await websocket.send_json({
+                "type": "frame",
+                "data": {
+                    "image": result.get('frame_with_boxes', ''),
+                    "detections": result.get('detections', []),
+                    "plates_read": result.get('plates_read', [])
+                }
+            })
+            
+            await asyncio.sleep(0.05)  # ~20 FPS
+            
+    except WebSocketDisconnect:
+        logging.info("WebSocket bağlantısı kesildi")
+    except Exception as e:
+        logging.error(f"WebSocket hatası: {e}")
+        try:
+            await websocket.send_json({
+                "type": "error",
+                "message": str(e)
+            })
+        except:
+            pass
 
 # Include the router in the main app
 app.include_router(api_router)
