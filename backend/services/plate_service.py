@@ -8,7 +8,7 @@ import base64
 import logging
 from typing import Dict, List, Optional
 from datetime import datetime, timezone
-from ..detection import YOLOv10Detector, PaddleOCRReader
+from detection import YOLOv10Detector, PaddleOCRReader
 
 logger = logging.getLogger(__name__)
 
