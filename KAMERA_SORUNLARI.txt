@@ -1,0 +1,253 @@
+===========================================
+  KAMERA SORUNLARI - COZUM REHBERI
+===========================================
+
+## SORUN: "Kamera Baslatilamadi" Hatasi
+
+### HATA MESAJLARI VE COZUMLERI:
+
+---
+
+### 1. "Model dosyasi bulunamadi!"
+
+SEBEP:
+YOLOv10 model dosyasi backend/modeller/best.pt konumunda yok.
+
+COZUM:
+```
+1. YOLOv10 modelinizi edinin
+2. backend\modeller\best.pt olarak kaydedin
+3. Dosya adinin TAM OLARAK "best.pt" oldugunu kontrol edin
+4. Sistemi yeniden baslatin
+```
+
+Model nereden?
+- Kendi egittiginiz YOLOv10 modeli
+- Roboflow plaka dataset
+- Kaggle hazir modeller
+- GitHub acik kaynak
+
+---
+
+### 2. "Kamera acilamadi! Baska program kullaniyorsa..."
+
+SEBEP:
+Webcam baska bir program tarafindan kullaniliyor.
+
+COZUM:
+```
+1. Skype, Teams, Zoom, Discord gibi programlari kapatin
+2. Tum tarayici sekmelerini kapatin (webcam kullanabilirler)
+3. TEST_WEBCAM.bat dosyasini calistirin (test scripti)
+4. Windows Gorev Yoneticisi'nden kamera kullanan programlari bulun
+```
+
+TEST:
+```batch
+TEST_WEBCAM.bat
+```
+
+Bu script webcaminizi test eder ve sorun varsa cozum onerir.
+
+---
+
+### 3. Windows Gizlilik Ayarlari
+
+SEBEP:
+Windows kamera izni vermiyor.
+
+COZUM:
+```
+1. Windows Ayarlar > Gizlilik > Kamera
+2. "Uygulamalarin kameraya erisimesine izin ver" ACIK
+3. "Masaustu uygulamalarinin kameraya erisimesine izin ver" ACIK
+4. Python.exe icin izin ACIK
+```
+
+---
+
+### 4. Kamera Bagli Degil
+
+SEBEP:
+Fiziksel kamera bagli degil veya tanimlanmamis.
+
+COZUM:
+```
+1. Laptop icin: Kamera kapatilmis olabilir (Fn tuslari)
+2. Harici kamera icin: USB baglantisini kontrol edin
+3. Aygit Yoneticisi'nde kamera gorunuyor mu?
+4. Surucu guncel mi?
+```
+
+KONTROL:
+```
+Windows Ayarlar > Kamera > Kamera test et
+```
+
+---
+
+### 5. "Hata: [Detayli hata mesaji]"
+
+SEBEP:
+Backend'de beklenmeyen bir hata olustu.
+
+COZUM:
+```
+1. Backend penceresini acin
+2. Tam hata mesajini okuyun
+3. Backend loglarini kontrol edin
+4. SORUN_GIDERME.txt dosyasina bakin
+```
+
+Backend log:
+```
+Backend penceresinde gorunen tum hata mesajlari
+```
+
+---
+
+## WEBCAM TEST ADIM ADIM
+
+### Test 1: OpenCV ile Test
+```batch
+cd backend
+venv\Scripts\activate
+python -c "import cv2; print(cv2.VideoCapture(0).isOpened())"
+```
+
+Sonuc:
+- True = Webcam OK
+- False = Webcam sorunu var
+
+### Test 2: Webcam Bilgisi
+```batch
+cd backend
+venv\Scripts\activate
+python -c "import cv2; cap = cv2.VideoCapture(0); print('Width:', cap.get(3), 'Height:', cap.get(4)); cap.release()"
+```
+
+Cozunurluk bilgisi gorunmeli.
+
+### Test 3: Test Scripti
+```batch
+TEST_WEBCAM.bat
+```
+
+Otomatik test yapar ve sonuc gosterir.
+
+---
+
+## ALTERNATIF COZUMLER
+
+### Cozum 1: Farkli Kamera Numarasi Dene
+
+Birden fazla kamera varsa:
+```
+Frontend'de kamera numarasini degistir:
+- 0: Varsayilan webcam
+- 1: Ikinci kamera
+- 2: Ucuncu kamera
+```
+
+Backend'de:
+```python
+CameraService(camera_source=1)  # 0 yerine 1 dene
+```
+
+### Cozum 2: Windows Kamera Uygulamasini Dene
+
+```
+1. Windows Kamera uygulamasini ac
+2. Kamera calisiyor mu?
+3. Calismiyorsa Windows sorunu var
+4. Calisiyorsa Python izin sorunu olabilir
+```
+
+### Cozum 3: Antivirüs Kontrolu
+
+```
+Antivirüs yazilimi Python'un kameraya erisimini engelliyor olabilir:
+1. Gecici olarak devre disi birakin
+2. Python.exe'yi beyaz listeye ekleyin
+3. Backend klasorunu beyaz listeye ekleyin
+```
+
+### Cozum 4: Driver Guncelle
+
+```
+1. Aygit Yoneticisi ac
+2. Kamera/Imaging Devices bolumunu bul
+3. Sag tik > Surucu guncellemesi
+4. Bilgisayari yeniden baslat
+```
+
+---
+
+## MODEL DOSYASI BULMA
+
+YOLOv10 model dosyasi bulamiyorsaniz:
+
+### Secnek 1: Test Icin Genel Model (Onerilmez)
+```
+YOLOv10'un genel modelini kullanabilirsiniz ama plaka tespit etmez:
+https://github.com/THU-MIG/yolov10/releases
+
+NOT: Bu sadece sistem testiniz icin. Plaka icin egitilmis model gerekli!
+```
+
+### Secenek 2: Roboflow (Onerilir)
+```
+1. https://universe.roboflow.com/ adresine git
+2. "license plate" ara
+3. Turkiye plakasi dataseti bul
+4. Model indir veya egit
+```
+
+### Secenek 3: Kaggle
+```
+1. https://www.kaggle.com/ adresine git
+2. "license plate detection yolov10" ara
+3. Hazir egitilmis model indir
+```
+
+### Secenek 4: Kendi Modelini Egit
+```
+1. Plaka fotograflari topla
+2. Roboflow ile label'la
+3. YOLOv10 ile egit
+4. best.pt dosyasini al
+```
+
+---
+
+## HIZLI KONTROL LISTESI
+
+Kamera baslatmadan once:
+
+- [ ] Model dosyasi var mi? (backend\modeller\best.pt)
+- [ ] Webcam bagli mi?
+- [ ] Windows kamera izni acik mi?
+- [ ] Baska program kamerayi kullanmiyor mu?
+- [ ] Backend calisiyor mu? (http://localhost:8001)
+- [ ] Frontend calisiyor mu? (http://localhost:3000)
+- [ ] MongoDB calisiyor mu?
+- [ ] TEST_WEBCAM.bat testi basarili mi?
+
+---
+
+## DESTEK
+
+Hala sorun mu yasiyorsunuz?
+
+1. Backend penceresindeki HATA mesajini kopyalayin
+2. TEST_WEBCAM.bat calistirin ve sonucu not alin
+3. Windows Kamera uygulamasinda kamera calisiyor mu test edin
+4. SORUN_GIDERME.txt dosyasina bakin
+
+En yaygin sorunlar:
+1. Model dosyasi yok (backend\modeller\best.pt)
+2. Webcam baska program kullanıyor
+3. Windows gizlilik ayarlari
+4. Kamera izni yok
+
+===========================================
