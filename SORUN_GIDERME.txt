@@ -1,0 +1,294 @@
+===========================================
+  SORUN GIDERME - HIZLI COZUMLER
+===========================================
+
+## SORUN 1: KeyError: 'MONGO_URL'
+
+HATA:
+```
+KeyError: 'MONGO_URL'
+```
+
+COZUM:
+.env dosyasi eksik veya yuklenemiyor.
+
+ADIMLAR:
+1. backend\.env dosyasinin var oldugundan emin olun
+2. Iceriginin su sekilde oldugunu kontrol edin:
+
+```
+MONGO_URL=mongodb://localhost:27017
+DB_NAME=plaka_db
+CORS_ORIGINS=*
+```
+
+3. Eger dosya yoksa, olusturun:
+```batch
+cd backend
+(
+    echo MONGO_URL=mongodb://localhost:27017
+    echo DB_NAME=plaka_db
+    echo CORS_ORIGINS=*
+) > .env
+cd ..
+```
+
+4. Sistemi yeniden baslatin
+
+NOT: Guncellenmis baslat.bat dosyasi .env dosyasini otomatik olusturur.
+
+===========================================
+
+## SORUN 2: Kamera Baslatma Calisiyor
+
+SEMPTOMLAR:
+- "Kamerayi Baslat" butonuna tiklaninca tepki yok
+- Hata mesaji gorunuyor
+- Kamera acilmiyor
+
+COZUMLER:
+
+### A) Model Dosyasi Eksik
+```
+Model dosyasini backend\modeller\best.pt konumuna ekleyin
+YOLOv10 formatinda olmali (.pt)
+```
+
+### B) Backend Calisiyor mu?
+```
+Tarayicida ac: http://localhost:8001
+Mesaj gorunmeli: {"message":"Plaka Tanıma Sistemi API"}
+```
+
+Eger acilmiyorsa:
+```batch
+1. Backend penceresini kontrol edin (hata var mi?)
+2. durdur.bat calistirin
+3. baslat.bat yeniden calistirin
+```
+
+### C) WebSocket Baglantisi
+```
+Tarayici konsolunu acin (F12)
+WebSocket hatalari var mi kontrol edin
+```
+
+### D) MongoDB Baglantisi
+```
+MongoDB calismiyor olabilir:
+
+Docker ile:
+docker run -d -p 27017:27017 --name mongodb mongo:latest
+
+Windows Service:
+net start MongoDB
+
+Kontrol:
+tasklist | findstr mongod.exe
+```
+
+===========================================
+
+## SORUN 3: Frontend Acilmiyor (Port 3000)
+
+COZUMLER:
+
+1. Port zaten kullaniliyor mu?
+```batch
+netstat -ano | findstr :3000
+```
+
+Eger kullaniliyor:
+```batch
+taskkill /F /PID <PID>
+```
+
+2. Node modulleri kuruldu mu?
+```batch
+cd frontend
+yarn install
+cd ..
+```
+
+3. Frontend pencersini kontrol edin
+```
+Hata mesajlari var mi?
+"Compilation failed" gibi hatalar var mi?
+```
+
+===========================================
+
+## SORUN 4: Backend Baslatilamiyor (Port 8001)
+
+COZUMLER:
+
+1. Port zaten kullaniliyor mu?
+```batch
+netstat -ano | findstr :8001
+```
+
+Eger kullaniliyor:
+```batch
+taskkill /F /PID <PID>
+```
+
+2. Sanal ortam etkin mi?
+```batch
+venv\Scripts\activate
+python --version
+```
+
+3. Paketler kuruldu mu?
+```batch
+cd backend
+pip install -r requirements.txt
+cd ..
+```
+
+4. .env dosyasi var mi?
+```
+backend\.env kontrolu (yukarida anlatildi)
+```
+
+===========================================
+
+## SORUN 5: "Python bulunamadi"
+
+COZUM:
+1. Python 3.11 yukleyin:
+   https://www.python.org/downloads/
+
+2. Kurulumda "Add Python to PATH" isaretleyin
+
+3. CMD'yi yeniden acin
+
+4. Kontrol:
+```batch
+python --version
+```
+
+Cikti: Python 3.11.x olmali
+
+===========================================
+
+## SORUN 6: "Yarn bulunamadi"
+
+COZUM:
+```batch
+npm install -g yarn
+yarn --version
+```
+
+===========================================
+
+## SORUN 7: PaddleOCR Kurulum Hatasi
+
+HATA:
+```
+ERROR: Could not build wheels for paddleocr
+```
+
+COZUM:
+Visual C++ Redistributable yukleyin:
+https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+Sonra:
+```batch
+cd backend
+pip install paddleocr --no-cache-dir
+cd ..
+```
+
+===========================================
+
+## HIZLI TEST KOMUTLARI
+
+### Backend Test:
+```batch
+curl http://localhost:8001/api/
+```
+Beklenen: {"message":"Plaka Tanıma Sistemi API"}
+
+### MongoDB Test:
+```batch
+docker ps | findstr mongo
+```
+Veya:
+```batch
+tasklist | findstr mongod.exe
+```
+
+### Port Kontrol:
+```batch
+netstat -ano | findstr :8001
+netstat -ano | findstr :3000
+netstat -ano | findstr :27017
+```
+
+### Sanal Ortam Test:
+```batch
+venv\Scripts\activate
+python -c "import cv2, paddleocr, ultralytics; print('OK')"
+```
+
+===========================================
+
+## TAMAMEN TEMIZ KURULUM
+
+Eger hicbir sey calismiyorsa:
+
+1. Her seyi durdur:
+```batch
+durdur.bat
+```
+
+2. Sanal ortami sil:
+```batch
+rmdir /s /q venv
+```
+
+3. Yeniden kur:
+```batch
+kurulum.bat
+```
+
+4. .env dosyasini kontrol et:
+```batch
+type backend\.env
+```
+
+5. Model ekle:
+```
+backend\modeller\best.pt
+```
+
+6. MongoDB baslat:
+```batch
+docker run -d -p 27017:27017 mongo:latest
+```
+
+7. Sistemi baslat:
+```batch
+baslat.bat
+```
+
+===========================================
+
+## ONEMLI NOTLAR
+
+1. BAT dosyalarini her zaman proje ana dizininden calistirin
+2. Yonetici yetkileri gerekebilir (sag tik > Yonetici olarak calistir)
+3. Antivirüs yazilimi Python/Node'u engelliyor olabilir
+4. Windows Firewall izin vermiyorsa 8001 ve 3000 portlarini acin
+
+===========================================
+
+## DESTEK
+
+Hala sorun yasiyorsaniz:
+1. Backend penceresindeki tam hatayi kopyalayin
+2. Frontend penceresindeki tam hatayi kopyalayin
+3. Tarayici konsolundaki hatalari kopyalayin (F12)
+4. KURULUM_NOTLARI.txt dosyasini okuyun
+
+===========================================
