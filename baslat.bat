@@ -7,9 +7,22 @@ echo.
 REM Sanal ortam kontrolu
 if not exist "venv" (
     echo [HATA] Sanal ortam bulunamadi!
-    echo Lutfen once 'kurulum.bat' dosyasini calistirin.
+    echo Lutfen once 'kurulum.bat' veya 'setup.bat' dosyasini calistirin.
     pause
     exit /b 1
+)
+
+REM .env dosyasi kontrolu
+if not exist "backend\.env" (
+    echo [HATA] .env dosyasi bulunamadi!
+    echo .env dosyasi olusturuluyor...
+    (
+        echo MONGO_URL=mongodb://localhost:27017
+        echo DB_NAME=plaka_db
+        echo CORS_ORIGINS=*
+    ) > backend\.env
+    echo .env dosyasi olusturuldu.
+    echo.
 )
 
 REM Model kontrolu
